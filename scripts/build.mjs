@@ -1,12 +1,12 @@
-// Renders the README header (assets/ocean-*.svg): jellyfish in ASCII, looping, no text.
+// Renders the README (assets/ocean-*.svg): an ASCII aquarium with jellyfish, kelp and bubbles, looping.
 // Run: node scripts/build.mjs            (writes both themes)
 //      node scripts/build.mjs --print 12 (prints frame 12 to the terminal)
+// Font: IBM Plex Mono (SIL OFL, fonts/OFL.txt), subset to Latin and embedded.
 
-import { writeFileSync } from "node:fs";
-import { style } from "./sheet.mjs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 const W = 1200;
-const H = 400;
+const H = 560;
 const FONT = 9;
 const CW = FONT * 0.6; // Plex Mono advance
 const LH = 10;
@@ -17,6 +17,7 @@ const FRAMES = 40;
 const LOOP = 4; // seconds
 const S = 3; // text is set S times larger inside a 1/S group, so no minimum font size can stretch the grid
 
+const FONT_DATA = readFileSync(new URL("fonts/plex-mono-400.woff2", import.meta.url)).toString("base64");
 const RAMP = " .:-=+*#%@";
 const TAU = Math.PI * 2;
 
@@ -26,12 +27,14 @@ const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 
 // depth 1 is the front layer, 0 the far one
 const jellies = [
-  { x: 330, y: 135, r: 105, len: 250, depth: 1, phase: 0 },
-  { x: 865, y: 105, r: 62, len: 185, depth: 1, phase: 0.38 },
-  { x: 1085, y: 245, r: 40, len: 130, depth: 0, phase: 0.62 },
-  { x: 610, y: 265, r: 32, len: 110, depth: 0, phase: 0.17 },
-  { x: 105, y: 295, r: 26, len: 90, depth: 0, phase: 0.8 },
-  { x: 690, y: 75, r: 19, len: 60, depth: 0, phase: 0.5 },
+  { x: 330, y: 175, r: 110, len: 265, depth: 1, phase: 0 },
+  { x: 880, y: 140, r: 64, len: 200, depth: 1, phase: 0.38 },
+  { x: 1085, y: 330, r: 42, len: 130, depth: 0, phase: 0.62 },
+  { x: 625, y: 320, r: 34, len: 115, depth: 0, phase: 0.17 },
+  { x: 125, y: 330, r: 28, len: 95, depth: 0, phase: 0.8 },
+  { x: 690, y: 95, r: 20, len: 65, depth: 0, phase: 0.5 },
+  { x: 175, y: 105, r: 16, len: 55, depth: 0, phase: 0.27 },
+  { x: 965, y: 390, r: 22, len: 60, depth: 0, phase: 0.9 },
 ].map((j) => ({
   ...j,
   tentacles: Array.from({ length: Math.max(5, Math.round(j.r / 9)) }, () => ({
@@ -149,9 +152,51 @@ function surface(buf, t) {
   }
 }
 
+// sand: a line of dunes along the bottom with grain under it
+const sandTop = (c) => ROWS - 3.4 - 1.2 * Math.sin(c * 0.045 + 1) - 0.5 * Math.sin(c * 0.13);
+
+function seabed() {
+  seed = 23;
+  const buf = blank();
+  for (let c = 0; c < COLS; c++) {
+    const top = sandTop(c);
+    const row = Math.floor(top);
+    put(buf, c, row, 0.5, WAVE[Math.min(3, Math.floor((top - row) * 4))]);
+    for (let r = row + 1; r < ROWS; r++) {
+      const g = rand();
+      put(buf, c, r, 0.3, g < 0.28 ? "." : g < 0.4 ? "," : g < 0.45 ? ":" : " ");
+    }
+  }
+  return buf;
+}
+
+// kelp rooted in the sand; the tip sways most and the wave climbs the strand
+const kelp = [
+  { col: 6, h: 13, depth: 1, phase: 0 },
+  { col: 10, h: 18, depth: 1, phase: 0.9 },
+  { col: 98, h: 9, depth: 0, phase: 2.1 },
+  { col: 103, h: 12, depth: 0, phase: 2.9 },
+  { col: 150, h: 15, depth: 1, phase: 1.4 },
+  { col: 188, h: 10, depth: 0, phase: 0.4 },
+  { col: 212, h: 16, depth: 1, phase: 3.3 },
+  { col: 216, h: 11, depth: 1, phase: 4.1 },
+];
+
+function seaweed(buf, k, t) {
+  const base = Math.floor(sandTop(k.col)) - 1;
+  const at = (n) => k.col + 3 * (n / k.h) ** 1.4 * Math.sin(TAU * t + k.phase - (n / k.h) * 2.6);
+  for (let n = 0; n < k.h; n++) {
+    const d = at(n + 1) - at(n);
+    const ch = d > 0.18 ? "/" : d < -0.18 ? "\\" : n % 2 ? ")" : "(";
+    put(buf, at(n), base - n, 0.55, ch);
+    if (n % 4 === 2) put(buf, at(n) + (n % 8 === 2 ? 1 : -1), base - n, 0.4, n % 8 === 2 ? "~" : "-");
+  }
+}
+
 function frame(t, depth) {
   const buf = blank();
   if (depth === 1) surface(buf, t);
+  for (const k of kelp) if (k.depth === depth) seaweed(buf, k, t);
   for (const j of jellies) if (j.depth === depth) jelly(buf, j, t);
   return buf;
 }
@@ -188,8 +233,24 @@ function snow(t) {
       .map((f) => `<text x="${(f.x * S).toFixed(1)}" y="${((f.y + dy) * S).toFixed(1)}">${f.ch}</text>`)
       .join("");
   return [0, 1, 2]
-    .map((g) => `<g class="tw" style="animation-delay:-${g * 1.7}s">${group(g, 0)}${group(g, H)}</g>`)
+    .map((g) => `<g class="tw" style="animation-delay:-${g * 1.7}s">${group(g, 0)}${group(g, -H)}</g>`)
     .join("");
+}
+
+// bubbles rise in columns above the kelp; two stacked copies make the climb seamless
+function bubbles() {
+  seed = 31;
+  const out = [];
+  for (const k of kelp.filter((k) => k.depth === 1)) {
+    const x = PAD_X + (k.col + 0.5) * CW;
+    for (let n = 0; n < 7; n++) {
+      const y = rand() * H;
+      const ch = "o°.o"[Math.floor(rand() * 4)];
+      const wobble = (rand() - 0.5) * CW * 2;
+      for (const dy of [0, H]) out.push(`<text x="${((x + wobble) * S).toFixed(1)}" y="${((y + dy) * S).toFixed(1)}">${ch}</text>`);
+    }
+  }
+  return out.join("");
 }
 
 function ocean(t) {
@@ -198,22 +259,25 @@ function ocean(t) {
     return `<g class="f" style="animation-delay:${((k * LOOP) / FRAMES).toFixed(2)}s"><g class="far">${runs(frame(time, 0))}</g>${runs(frame(time, 1))}</g>`;
   }).join("\n");
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xml:space="preserve" role="img" aria-label="Jellyfish drifting under the surface, drawn in ASCII">
-<title>Jellyfish drifting under the surface, drawn in ASCII</title>
-${style(
-    { ink: "url(#ink)", faint: t.snow, dim: t.snow },
-    ["mono-400"],
-    `text{font-size:${FONT * S}px;white-space:pre}
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xml:space="preserve" role="img" aria-label="An ASCII aquarium: jellyfish, kelp and bubbles">
+<title>An ASCII aquarium: jellyfish, kelp and bubbles</title>
+<style>
+@font-face{font-family:"Sheet Mono";src:url(data:font/woff2;base64,${FONT_DATA}) format("woff2")}
+text{font-family:"Sheet Mono","IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:url(#ink);font-size:${FONT * S}px;white-space:pre}
 .f{opacity:0;animation:show ${LOOP}s steps(1,end) infinite}
 @keyframes show{0%{opacity:1}${(100 / FRAMES).toFixed(3)}%,100%{opacity:0}}
 .snow{animation:drift 70s linear infinite}
 .snow text{fill:${t.snow}}
 .far text{fill:${t.far}}
-@keyframes drift{to{transform:translateY(-${H * S}px)}}
+.sand text{fill:${t.far}}
+@keyframes drift{to{transform:translateY(${H * S}px)}}
+.bubbles{animation:rise 9s linear infinite}
+.bubbles text{fill:${t.snow};opacity:.7}
+@keyframes rise{to{transform:translateY(-${H * S}px)}}
 .tw{animation:tw 5s ease-in-out infinite alternate}
 @keyframes tw{from{opacity:.15}to{opacity:.6}}
-@media (prefers-reduced-motion:reduce){.f,.snow,.tw{animation:none}.f:first-of-type{opacity:1}}`,
-  )}
+@media (prefers-reduced-motion:reduce){.f,.snow,.tw,.bubbles{animation:none}.f:first-of-type{opacity:1}}
+</style>
 <defs>
 <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.top}"/><stop offset="1" stop-color="${t.bottom}"/></linearGradient>
 <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${H * S}"><stop offset="0" stop-color="${t.ink[0]}"/><stop offset=".45" stop-color="${t.ink[1]}"/><stop offset="1" stop-color="${t.ink[2]}"/></linearGradient>
@@ -221,6 +285,8 @@ ${style(
 <rect width="${W}" height="${H}" fill="url(#sea)"/>
 <g transform="scale(${1 / S})">
 <g class="snow">${snow(t)}</g>
+<g class="sand">${runs(seabed())}</g>
+<g class="bubbles">${bubbles()}</g>
 <g>
 ${frames}
 </g>
