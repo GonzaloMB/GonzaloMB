@@ -4,8 +4,8 @@
 import { writeFileSync } from "node:fs";
 import { caps, esc, measure, sheet, style, svg, themes } from "./sheet.mjs";
 
-const greeting = "Hola, soy Gonzalo.";
-const line = "Escribo notas técnicas dibujadas como planos.";
+const greeting = "Hi, I’m Gonzalo.";
+const line = "I write engineering notes, drawn like blueprints.";
 const sheetNo = "GMB-000"; // the blog's notes are GMB-001 onwards
 
 const W = 1200;

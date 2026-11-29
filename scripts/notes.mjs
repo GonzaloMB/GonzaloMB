@@ -4,7 +4,7 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { caps, esc, sheet, style, svg, themes, wrap } from "./sheet.mjs";
 
-const FEED = "https://gonzalomb.github.io/es/feed.xml";
+const FEED = "https://gonzalomb.github.io/en/feed.xml";
 const COUNT = 4;
 const START = "<!-- notes:start -->";
 const END = "<!-- notes:end -->";
@@ -33,7 +33,7 @@ if (!all.length) throw new Error(`no posts in ${FEED}`);
 const notes = all.slice(0, COUNT).map((item, i) => {
   const title = field(item, "title");
   const link = field(item, "link");
-  const [topic, name] = title.includes(" | ") ? title.split(" | ", 2) : ["Nota", title];
+  const [topic, name] = title.includes(" | ") ? title.split(" | ", 2) : ["Note", title];
   return {
     title,
     topic,
@@ -63,7 +63,7 @@ ${sheet(t, { w: W, h: H, outer: 12, inner: INNER })}
 <text x="${W - 50}" y="62" text-anchor="end" style="font-size:14px;fill:${t.dim}">${note.date}</text>
 <text x="50" y="126" style="font-size:15px;font-weight:500;letter-spacing:.14em;fill:${t.cyan}">${caps(note.topic)}</text>
 ${lines.map((l, i) => `<text class="sans" x="48" y="${168 + i * 40}" style="font-size:32px;font-weight:500;letter-spacing:-.01em">${esc(l)}</text>`).join("\n")}
-<text class="label" x="50" y="250" style="fill:${t.cyan}">LEER</text>
+<text class="label" x="50" y="250" style="fill:${t.cyan}">READ</text>
 <path d="M100 245h26m-6-5 6 5-6 5" fill="none" stroke="${t.cyan}" stroke-width="1.5"/>`,
   );
 }
