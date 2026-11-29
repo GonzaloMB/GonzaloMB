@@ -1,7 +1,7 @@
 <a href="https://gonzalomb.github.io/en/">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.svg">
-  <img src="assets/header-light.svg" width="100%" alt="Hi, I’m Gonzalo. I write engineering notes, drawn like blueprints.">
+  <img src="assets/header-light.svg" width="100%" alt="Hi, I’m Gonzalo.">
 </picture>
 </a>
 

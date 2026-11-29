@@ -5,11 +5,10 @@ import { writeFileSync } from "node:fs";
 import { caps, esc, measure, sheet, style, svg, themes } from "./sheet.mjs";
 
 const greeting = "Hi, I’m Gonzalo.";
-const line = "I write engineering notes, drawn like blueprints.";
 const sheetNo = "GMB-000"; // the blog's notes are GMB-001 onwards
 
 const W = 1200;
-const H = 300;
+const H = 260;
 const INNER = 36;
 
 function header(t) {
@@ -20,9 +19,9 @@ function header(t) {
   // graphic scale, bottom right: four alternating 50px segments
   const scale = Array.from({ length: 4 }, (_, i) => {
     const sx = 924 + i * 50;
-    return `<rect x="${sx}" y="214.5" width="50" height="7" fill="${i % 2 ? "none" : t.dim}" stroke="${t.dim}"/>`;
+    return `<rect x="${sx}" y="174.5" width="50" height="7" fill="${i % 2 ? "none" : t.dim}" stroke="${t.dim}"/>`;
   }).join("\n");
-  const ticks = Array.from({ length: 5 }, (_, i) => `<text class="zone" x="${924 + i * 50}" y="240" text-anchor="middle">${i}</text>`).join("\n");
+  const ticks = Array.from({ length: 5 }, (_, i) => `<text class="zone" x="${924 + i * 50}" y="200" text-anchor="middle">${i}</text>`).join("\n");
 
   const body = `${style(
     t,
@@ -33,14 +32,13 @@ function header(t) {
   )}
 ${sheet(t, { w: W, h: H, outer: 16, inner: INNER, zones: true })}
 <text class="label" x="${W - INNER - 40}" y="80" text-anchor="end" style="fill:${t.warm}">${caps(sheetNo)}</text>
-<text class="sans" x="${x - 3}" y="150" style="font-size:${nameSize}px;font-weight:500;letter-spacing:-.015em">${esc(greeting)}</text>
-<rect class="cursor" x="${cursorX}" y="104" width="16" height="48"/>
-<text class="sans" x="${x}" y="198" style="font-size:24px;fill:${t.dim}">${esc(line)}</text>
+<text class="sans" x="${x - 3}" y="152" style="font-size:${nameSize}px;font-weight:500;letter-spacing:-.015em">${esc(greeting)}</text>
+<rect class="cursor" x="${cursorX}" y="106" width="16" height="48"/>
 ${scale}
 ${ticks}
-<text class="zone" x="1132" y="240">m</text>`;
+<text class="zone" x="1132" y="200">m</text>`;
 
-  return svg(W, H, `${greeting} ${line}`, body);
+  return svg(W, H, greeting, body);
 }
 
 for (const [name, t] of Object.entries(themes)) writeFileSync(new URL(`../assets/header-${name}.svg`, import.meta.url), header(t));
