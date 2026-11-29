@@ -1,7 +1,7 @@
 <a href="https://gonzalomb.github.io/en/">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.svg">
-  <img src="assets/header-light.svg" width="100%" alt="Hi, I’m Gonzalo.">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/ocean-dark.svg">
+  <img src="assets/ocean-light.svg" width="100%" alt="Jellyfish drifting under the surface, drawn in ASCII">
 </picture>
 </a>
 
