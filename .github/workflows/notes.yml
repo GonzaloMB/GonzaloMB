@@ -17,10 +17,11 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/notes.mjs
-      - name: Commit when the list changed
+      - name: Commit when the notes changed
         run: |
-          git diff --quiet README.md && exit 0
+          git add README.md assets/notes
+          git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "docs(readme): refresh latest notes"
+          git commit -m "docs(readme): refresh latest notes"
           git push
